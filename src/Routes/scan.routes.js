@@ -44,7 +44,7 @@ router.post("/url", userAuth, scanLimiter, async (req, res) => {
 router.get("/", userAuth, async (req, res) => {
     try {
         const scans = await Scan.find({ userId: req.user._id })
-            .select("websiteUrl policyUrl status riskScore riskLevel createdAt")
+            .select("websiteUrl policyUrl status riskScore riskLevel errorMessage createdAt")
             .sort({ createdAt: -1 })
             .limit(50)
 

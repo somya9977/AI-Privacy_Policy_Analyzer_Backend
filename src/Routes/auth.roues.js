@@ -5,6 +5,7 @@ const jwt = require("jsonwebtoken")
 const mongoose = require("mongoose")
 const {user : User} = require("../models/user.model")
 const validator = require("validator")
+const { userAuth } = require("../middleware/auth.middleware")
 const isProduction = process.env.NODE_ENV === "production"
 
 
@@ -130,6 +131,10 @@ router.post("/logout", (req, res) => {
       message: error.message,
       })
   }
+})
+
+router.get("/me", userAuth, (req, res) => {
+    res.status(200).json({ success: true, data: req.user })
 })
 
 module.exports = {

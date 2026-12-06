@@ -1,7 +1,7 @@
 const express = require("express")
 const mongoose = require("mongoose")
 const rateLimit = require("express-rate-limit")
-const { userAuth } = require("../middlewares/auth.middleware")
+const { userAuth } = require("../middleware/auth.middleware")
 const { scan: Scan } = require("../models/scan.model")
 const { assertSafeUrl } = require("../utils/urlSafety")
 const { runScan } = require("../services/scan.service")

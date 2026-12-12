@@ -42,6 +42,13 @@ const scanSchema = new mongoose.Schema(
         errorMessage: {
             type: String,
         },
+         policyHash: {
+            type: String,
+            index: true,
+        },
+        analysisVersion: {
+            type: Number,
+        },
     },
     { timestamps: true }
 )

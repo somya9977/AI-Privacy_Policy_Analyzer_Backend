@@ -1,37 +1,55 @@
+const CONCERN_WEIGHT = { Critical: 12, High: 6, Medium: 3, Low: 1 }
+
 function calculateRiskScore(analysis) {
     const breakdown = []
     const add = (factor, points, reason) => {
         if (points > 0) breakdown.push({ factor, points, reason })
     }
 
-    // 1. Sensitive data
-    const sensitive = analysis.dataCollected.filter((d) => d.sensitive)
+    const signals = analysis.signals || {}
+
+    // 1. Sensitive data (fixed types, AI ki raay nahi)
+    const sensitiveTypes = [
+        ...new Set(analysis.dataCollected.filter((d) => d.sensitive).map((d) => d.dataType)),
+    ]
     add(
         "Sensitive data collected",
-        Math.min(20, sensitive.length * 10),
-        `Policy mentions sensitive data: ${sensitive.map((d) => d.category).join(", ")}`
+        Math.min(24, sensitiveTypes.length * 8),
+        `Sensitive types mentioned: ${sensitiveTypes.join(", ")}`
     )
 
-    // 2. Third-party sharing
+    // 2. Data bechna
+    if (signals.sellsPersonalData === "Yes") {
+        add("Sells personal data", 15, "The policy says personal data is sold")
+    }
+
+    // 3. Third parties (smooth, bina cliff ke)
     const n = analysis.thirdPartySharing.length
-    add(
-        "Third-party sharing",
-        n === 0 ? 0 : n <= 3 ? 8 : n <= 8 ? 14 : 20,
-        `Data is shared with ${n} type(s) of third parties`
-    )
+    add("Third-party sharing", Math.min(16, Math.round(n * 2.5)), `Data is shared with ${n} group(s) of third parties`)
 
-    // 3. Advertising / analytics
-    if (analysis.advertisingAnalytics.disclosed) {
+    // 4. Advertising / analytics
+    const tracking = analysis.advertisingAnalytics.disclosed
+    if (tracking) {
         add("Advertising or analytics tracking", 8, "Policy discloses advertising or analytics tracking")
     }
 
-    // 4. AI ke concerns (severity ke hisaab se, cap ke saath)
-    const count = (sev) => analysis.concerns.filter((c) => c.severity === sev).length
-    add("High severity concerns", Math.min(36, count("High") * 12), `${count("High")} high severity concern(s)`)
-    add("Medium severity concerns", Math.min(18, count("Medium") * 6), `${count("Medium")} medium severity concern(s)`)
-    add("Low severity concerns", Math.min(6, count("Low") * 2), `${count("Low")} low severity concern(s)`)
+    // 5. Opt-out (sirf tab jab bechna ya tracking ho)
+    if (signals.sellsPersonalData === "Yes" || tracking) {
+        if (signals.optOutAvailable === "No") {
+            add("No opt-out", 6, "The policy says you cannot opt out of sharing or ad tracking")
+        } else if (signals.optOutAvailable === "Unclear") {
+            add("Opt-out unclear", 3, "The policy is unclear about opting out of sharing or ad tracking")
+        }
+    }
 
-    // 5. Transparency gaps (violation nahi, bas clarity kam hai)
+    // 6. AI ke concerns, halke weights aur cap ke saath
+    const concernPoints = Math.min(
+        20,
+        analysis.concerns.reduce((sum, c) => sum + (CONCERN_WEIGHT[c.severity] || 0), 0)
+    )
+    add("Concerns found in the policy", concernPoints, `${analysis.concerns.length} concern(s), weighted by severity`)
+
+    // 7. Transparency gaps (violation nahi)
     if (!analysis.retention.disclosed) {
         add(
             "Retention not clearly stated",
